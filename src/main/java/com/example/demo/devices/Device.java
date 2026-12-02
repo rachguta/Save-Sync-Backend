@@ -11,7 +11,10 @@ public class Device {
     private final int id;
     private final double meanServiceTime;
     private final Random rnd;
+
     private Bid currentBid = null;
+    private double totalBusyTime = 0.0;
+    private int servedCount = 0;
 
     private final ModelClock modelClock;
 
@@ -30,11 +33,21 @@ public class Device {
         return currentBid;
     }
 
+    public double getTotalBusyTime(){
+        return totalBusyTime;
+    }
+
+    public int getServedCount(){
+        return servedCount;
+    }
+
+
     public boolean isFree(){return currentBid == null;}
 
     public boolean handleBid(Bid bid){
         if (currentBid != null || bid == null) return false;
         currentBid = bid;
+        bid.setServiceStartTime(modelClock.getCurrentTime());
         return true;
     }
 
@@ -44,8 +57,15 @@ public class Device {
         return new SimEvent(releaseTime, EventType.DEVICE_FREE, id);
     }
 
-    public void finishBid() {
+    public Bid finishBid() {
+        Bid done = currentBid;
+        if(done != null){
+            done.setServiceEndTime(modelClock.getCurrentTime());
+            totalBusyTime += done.getServiceEndTime() - done.getServiceStartTime();
+            servedCount++;
+        }
         currentBid = null;
+        return done;
     }
 
 }

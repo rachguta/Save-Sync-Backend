@@ -31,6 +31,6 @@ public class Agent {
     }
 
     public Bid generateBid(int bidId){
-        return new Bid(bidId, id);
+        return new Bid(bidId, id, modelClock.getCurrentTime());
     }
 }

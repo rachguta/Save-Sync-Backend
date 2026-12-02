@@ -1,12 +1,10 @@
 package com.example.demo.simulation;
 
-import com.example.demo.Bid;
-import com.example.demo.Buffer;
-import com.example.demo.ModelClock;
+import com.example.demo.*;
 import com.example.demo.devices.Device;
 import com.example.demo.dispatchers.Scheduler;
 import com.example.demo.dispatchers.SynchronizationGateway;
-import com.example.demo.Agent;
+import com.example.demo.statistics.Statistics;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -22,10 +20,12 @@ public class SimulationEngine {
     private final ModelClock modelClock;
     private final Buffer buffer;
     private final int maxNumBids;
+    private final boolean stepByStepMode;
+    private final Statistics statistics;
     private final Map<Integer, Agent> agentsById = new HashMap<>();
     private final Map<Integer, Device> devicesById = new HashMap<>();
-    private final BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));
 
+    private final BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));
 
     private int stepCounter = 0;
 
@@ -36,7 +36,7 @@ public class SimulationEngine {
     private int lastBidId;
 
     public SimulationEngine(List<Agent> agents, List<Device> devicePool, SynchronizationGateway synchronizationGateway,
-                            Scheduler scheduler, ModelClock modelClock, Buffer buffer, int maxNumBids) {
+                            Scheduler scheduler, ModelClock modelClock, Buffer buffer, int maxNumBids, boolean stepByStepMode, Statistics statistics ) {
         this.agents = agents;
         this.devicePool = devicePool;
         this.synchronizationGateway = synchronizationGateway;
@@ -44,7 +44,9 @@ public class SimulationEngine {
         this.modelClock = modelClock;
         this.buffer = buffer;
         this.maxNumBids = maxNumBids;
+        this.stepByStepMode = stepByStepMode;
 
+        this.statistics = statistics;
         for(Agent agent : agents){
             agentsById.put(agent.getId(), agent);
         }
@@ -57,22 +59,33 @@ public class SimulationEngine {
 
     public void run(){
         for(Agent agent: agents){
-            calendar.add(agent.scheduleBid());
+            scheduleNextArrival(agent);
         }
-        printInitialState();
-        waitForUserInput();
+
+        if (stepByStepMode) {
+            printInitialState();
+            waitForUserInput();
+        }
+
         while(!calendar.isEmpty()){
             SimEvent event = calendar.poll();
             modelClock.setCurrentTime(event.getTime());
             if(event.getEventType() == EventType.ARRIVAL){
                 onArrival(event);
-            }
-            else{
+            } else{
                 onDeviceFree(event);
             }
-            printState(event);
-            waitForUserInput();
+
+            if (stepByStepMode) {
+                printState(event);
+                waitForUserInput();
+            }
         }
+
+        if (!stepByStepMode) {
+            statistics.printResults(modelClock.getCurrentTime(), devicePool);
+        }
+
     }
 
 
@@ -80,25 +93,33 @@ public class SimulationEngine {
         Agent agent = agentsById.get(event.getComponentId());
         Bid bid = agent.generateBid(++lastBidId);
 
-        Device device = synchronizationGateway.handleArrival(bid);
+        statistics.recordGenerated(bid);
 
+        Device device = synchronizationGateway.handleArrival(bid);
         if(device != null){
             calendar.add(device.scheduleRelease());
         }
 
-        if(currentNumBids < maxNumBids){
-            currentNumBids++;
-            calendar.add(agent.scheduleBid());
-        }
+        scheduleNextArrival(agent);
     }
 
     public void onDeviceFree(SimEvent event){
         Device device = devicesById.get((event.getComponentId()));
-        device.finishBid();
+        Bid finishedBid = device.finishBid();
+        if(finishedBid != null){
+            statistics.recordServed(finishedBid);
+        }
 
         Bid bid = scheduler.getBidByPriority();
         if(device.handleBid(bid)){
             calendar.add(device.scheduleRelease());
+        }
+    }
+
+    private void scheduleNextArrival(Agent agent) {
+        if (currentNumBids < maxNumBids) {
+            calendar.add(agent.scheduleBid());
+            currentNumBids++;
         }
     }
 

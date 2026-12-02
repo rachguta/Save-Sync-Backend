@@ -4,6 +4,7 @@ import com.example.demo.devices.Device;
 import com.example.demo.dispatchers.Scheduler;
 import com.example.demo.dispatchers.SynchronizationGateway;
 import com.example.demo.simulation.SimulationEngine;
+import com.example.demo.statistics.Statistics;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -21,8 +22,13 @@ public class SimulationConfig {
     }
 
     @Bean
-    public SynchronizationGateway synchronizationGateway(Buffer buffer, Scheduler scheduler){
-        return new SynchronizationGateway(buffer, scheduler);
+    public Statistics statistics(){
+        return new Statistics();
+    }
+
+    @Bean
+    public SynchronizationGateway synchronizationGateway(Buffer buffer, Scheduler scheduler, Statistics statistics){
+        return new SynchronizationGateway(buffer, scheduler, statistics);
     }
 
     @Bean
@@ -69,8 +75,10 @@ public class SimulationConfig {
                                              Scheduler scheduler,
                                              ModelClock modelClock,
                                              Buffer buffer,
-                                             @Value("${simulation.max_num_bids}") int maxNumBids){
-        return new SimulationEngine(agents, devicePool, synchronizationGateway, scheduler, modelClock, buffer, maxNumBids);
+                                             @Value("${simulation.max_num_bids}") int maxNumBids,
+                                             @Value("${simulation.step-by-step}") boolean stepByStepMode,
+                                             Statistics statistics){
+        return new SimulationEngine(agents, devicePool, synchronizationGateway, scheduler, modelClock, buffer, maxNumBids, stepByStepMode, statistics);
     }
 
 }
