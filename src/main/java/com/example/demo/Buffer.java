@@ -11,8 +11,8 @@ public class Buffer {
     public Buffer(int capacity, ModelClock modelClock)
     {
         this.capacity = capacity;
-        bidQueue = new ArrayList<>(capacity);
         this.modelClock = modelClock;
+        bidQueue = new ArrayList<>(capacity);
     }
 
     public Bid add(Bid bid){

@@ -5,7 +5,7 @@ public class Bid {
     private final int agentId;
     private final double arrivalTime;
     private double bufferEnterTime = -1.0;
-    private double serviceStartTime = -1.0; // Когда прибор начал обработку
+    private double serviceStartTime = -1.0;
     private double serviceEndTime = -1.0;
 
     public Bid(int id, int agentId, double arrivalTime){

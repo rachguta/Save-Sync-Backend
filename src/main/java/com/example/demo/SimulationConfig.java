@@ -45,7 +45,7 @@ public class SimulationConfig {
     public List<Agent> agents(@Value("${agents.num_agents}") int numAgents,
                                 @Value("${agents.min_interval}") int minInterval,
                                 @Value("${agents.max_interval}") int maxInterval,
-                                @Value("${device.seed}") int seed,
+                                @Value("${simulation.seed}") int seed,
                                 ModelClock modelClock){
         Random rnd = new Random(seed);
         List<Agent> agents = new ArrayList<>();
@@ -56,7 +56,7 @@ public class SimulationConfig {
     }
 
     @Bean
-    public List<Device> devicePool(@Value("${device.seed}") int seed,
+    public List<Device> devicePool(@Value("${simulation.seed}") int seed,
                                    @Value("${device.mean_service_time}") double meanServiceTime,
                                    @Value("${device.num_devices}") int numDevices,
                                    ModelClock modelClock){

@@ -24,6 +24,10 @@ dependencies {
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
+tasks.named('bootRun') {
+	standardInput = System.in
+}
+
 tasks.named('test') {
 	useJUnitPlatform()
 }

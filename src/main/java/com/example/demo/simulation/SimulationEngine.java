@@ -125,6 +125,7 @@ public class SimulationEngine {
 
     private void waitForUserInput() {
         System.out.print("\nНажмите Enter для перехода к следующему шагу...");
+        System.out.flush();
         try {
             String line = reader.readLine();
 
@@ -234,7 +235,7 @@ public class SimulationEngine {
 
         System.out.println("└──────────┴─────────────────────────────────────────┘");
 
-        System.out.printf("%n[УКАЗАТЕЛЬ Д2П2] → П%d (следующий поиск начнется с этого прибора)%n",
+        System.out.printf("%n[УКАЗАТЕЛЬ Д2П2] : П%d (следующий поиск начнется с этого прибора)%n",
                 scheduler.getLastIndex() + 1);
     }
 }

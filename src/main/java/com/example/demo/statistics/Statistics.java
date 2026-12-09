@@ -10,7 +10,6 @@ import java.util.Map;
 public class Statistics {
     private final Map<Integer, SourceStats> sources = new HashMap<>();
 
-
     private SourceStats get(int agentId) {
         return sources.computeIfAbsent(agentId, k -> new SourceStats());
     }
@@ -42,6 +41,10 @@ public class Statistics {
         return sources.values().stream().mapToInt(s -> s.generated).sum();
     }
 
+    public int getTotalServed(){
+        return sources.values().stream().mapToInt(s -> s.served).sum();
+    }
+
     public int getTotalRejected() {
         return sources.values().stream().mapToInt(s -> s.rejected).sum();
     }
@@ -51,8 +54,7 @@ public class Statistics {
         System.out.printf("ИТОГОВАЯ СТАТИСТИКА | Общее время моделирования: %.3f%n", totalTime);
         System.out.println("=".repeat(130));
 
-        // Таблица 1: источники
-        System.out.println("\n[ХАРАКТЕРИСТИКИ ИСТОЧНИКОВ] (времена — средние по обслуженным заявкам)");
+        System.out.println("\n[ХАРАКТЕРИСТИКИ ИСТОЧНИКОВ] (времена - средние по обслуженным заявкам)");
         System.out.println("┌──────────┬───────────────┬───────────┬─────────┬────────────────────┬────────────────┬────────────────────┬──────────────────┐");
         System.out.println("│ Источник │ Сгенерировано │ Обслужено │ Отказов │ Вероятность отказа │ Время ожидания │ Время обслуживания │ Время пребывания │");
         System.out.println("├──────────┼───────────────┼───────────┼─────────┼────────────────────┼────────────────┼────────────────────┼──────────────────┤");
@@ -69,8 +71,13 @@ public class Statistics {
                     pReject, tWait, tService, tResidence);
         }
         System.out.println("└──────────┴───────────────┴───────────┴─────────┴────────────────────┴────────────────┴────────────────────┴──────────────────┘");
+        int gen = getTotalGenerated();
+        int rej = getTotalRejected();
 
-        // Таблица 2: приборы
+        System.out.println("Суммарно сгенерировано: " + getTotalGenerated());
+        System.out.println("Суммарно обслужено: " + getTotalServed());
+        System.out.println("Суммарно отклонено: " + getTotalRejected());
+
         System.out.println("\n[ХАРАКТЕРИСТИКИ ПРИБОРОВ]");
         System.out.println("┌──────────┬──────────────────┬─────────────────┬───────────────────────────┐");
         System.out.println("│ Прибор   │ Обслужено заявок │ Время занятости │ Коэффициент использования │");
@@ -85,8 +92,6 @@ public class Statistics {
         }
         System.out.println("└──────────┴──────────────────┴─────────────────┴───────────────────────────┘");
 
-        int gen = getTotalGenerated();
-        int rej = getTotalRejected();
         System.out.printf("%nСредний коэффициент использования: %.4f%n",
                 devices.isEmpty() ? 0 : sumUtil / devices.size());
         System.out.printf("Общая вероятность отказа: %.4f (%d из %d)%n",
