@@ -1,10 +1,140 @@
 classDiagram
-    class SavingType {
-        <<enumeration>>
-        MANUAL(1)
-        AUTO(2)
-        -int priority
-        +getPriority() int
+    class SimulationConfig {
+        <<Configuration>>
+        +modelClock() ModelClock
+        +buffer() Buffer
+        +agents() List~Agent~
+        +devicePool() List~Device~
+        +scheduler() Scheduler
+        +gateway() SynchronizationGateway
+        +statistics() Statistics
+        +engine() SimulationEngine
+    }
+
+    class SimulationEngine {
+        -List~Agent~ agents
+        -List~Device~ devicePool
+        -Queue~SimEvent~ calendar
+        -Map agentsById
+        -Map devicesById
+        -int maxNumBids
+        -int currentNumBids
+        -int lastBidId
+        -boolean stepByStepMode
+        -BufferedReader reader
+        +run() void
+        +onArrival(SimEvent) void
+        +onDeviceFree(SimEvent) void
+        -scheduleNextArrival(Agent) void
+        -waitForUserInput() void
+        -printInitialState() void
+        -printState(SimEvent) void
+        -printCalendarTable() void
+        -printBufferTable() void
+        -printSystemStateTable() void
+    }
+
+    class ModelClock {
+        -double currentTime
+        +setCurrentTime(double) void
+        +getCurrentTime() double
+    }
+
+    class Agent {
+        -int id
+        -Random rnd
+        -double minInterval
+        -double maxInterval
+        +scheduleBid() SimEvent
+        +generateBid(int) Bid
+        +getId() int
+    }
+
+    class Bid {
+        -int id
+        -int agentId
+        -double arrivalTime
+        -double bufferEnterTime
+        -double serviceStartTime
+        -double serviceEndTime
+        +getId() int
+        +getAgentId() int
+        +getBufferEnterTime() double
+        +setBufferEnterTime(double) void
+        +setServiceStartTime(double) void
+        +setServiceEndTime(double) void
+    }
+
+    class Buffer {
+        -List~Bid~ bidQueue
+        -int capacity
+        +add(Bid) Bid
+        +getBidQueue() List~Bid~
+        +getSize() int
+        +getCapacity() int
+        +clear() void
+    }
+
+    class Device {
+        -int id
+        -double meanServiceTime
+        -Random rnd
+        -Bid currentBid
+        -double totalBusyTime
+        -int servedCount
+        +isFree() boolean
+        +handleBid(Bid) boolean
+        +scheduleRelease() SimEvent
+        +finishBid() Bid
+        +getTotalBusyTime() double
+        +getServedCount() int
+        +reset() void
+    }
+
+    class Scheduler {
+        -Buffer buffer
+        -List~Device~ devicesPool
+        -int lastIndex
+        +setBidToDeviceByCircle(Bid) Device
+        +getBidByPriority() Bid
+        +getLastIndex() int
+    }
+
+    class SynchronizationGateway {
+        -Buffer buffer
+        -Scheduler scheduler
+        -Statistics statistics
+        +handleArrival(Bid) Device
+    }
+
+    class Statistics {
+        -Map sources
+        +recordGenerated(Bid) void
+        +recordServed(Bid) void
+        +recordRejected(Bid) void
+        +getTotalGenerated() int
+        +getTotalRejected() int
+        +printResults(double, List~Device~) void
+        +reset() void
+    }
+
+    class SourceStats {
+        +int generated
+        +int served
+        +int rejected
+        +double sumWait
+        +double sumService
+        +double sumResidence
+    }
+
+    class SimEvent {
+        -double time
+        -EventType eventType
+        -int componentId
+        +getTime() double
+        +getEventType() EventType
+        +getComponentId() int
+        +compareTo(SimEvent) int
     }
 
     class EventType {
@@ -13,217 +143,45 @@ classDiagram
         DEVICE_FREE
     }
 
-    class SaveData {
-        <<record>>
-        +String sessionId
-        +int version
-    }
+    SimulationConfig ..> ModelClock : creates
+    SimulationConfig ..> Buffer : creates
+    SimulationConfig ..> Agent : creates
+    SimulationConfig ..> Device : creates
+    SimulationConfig ..> Scheduler : creates
+    SimulationConfig ..> SynchronizationGateway : creates
+    SimulationConfig ..> Statistics : creates
+    SimulationConfig ..> SimulationEngine : creates
 
-    class User {
-        <<record>>
-        +int id
-        +String login
-        +String password
-    }
+    SimulationEngine --> ModelClock
+    SimulationEngine --> Buffer
+    SimulationEngine --> Scheduler
+    SimulationEngine --> SynchronizationGateway
+    SimulationEngine --> Statistics
+    SimulationEngine o-- Agent : agents
+    SimulationEngine o-- Device : devicePool
+    SimulationEngine o-- SimEvent : calendar
+    SimulationEngine ..> Bid : generates / records
 
-    class Bid {
-        -int id
-        -int sourceId
-        -int numberInSource
-        -String sessionId
-        -SavingType savingType
-        -double arrivalTime
-        -double bufferEnterTime
-        -double serviceStartTime
-        -double serviceEndTime
-        +getPriority() int
-        +getStayTime() double
-        +getWaitTime() double
-        +getServiceTime() double
-        +getSourceId() int
-        +getNumberInSource() int
-        +setBufferEnterTime(double t) void
-        +setServiceStartTime(double t) void
-        +setServiceEndTime(double t) void
-    }
+    Agent --> ModelClock
+    Agent ..> Bid : creates
+    Agent ..> SimEvent : creates
 
-    class SessionAgent {
-        -int id
-        -SavingType savingType
-        -double minInterval
-        -double maxInterval
-        -Random random
-        -int generatedCount
-        -double nextArrivalTime
-        +generateBid(double t) Bid
-        +getId() int
-        +getGeneratedCount() int
-        +getNextArrivalTime() double
-    }
+    Buffer --> ModelClock
+    Buffer o-- Bid : bidQueue
 
-    class Session {
-        -User user
-        -SessionAgent manualSessionAgent
-        -SessionAgent autoSessionAgent
-        -int saveVersion
-        +generateSaveData() SaveData
-        +agents() List~SessionAgent~
-    }
+    Device --> ModelClock
+    Device o-- Bid : currentBid
+    Device ..> SimEvent : creates
 
-    class Device {
-        -int id
-        -double meanServiceTime
-        -Random random
-        -Bid currentBid
-        -double busyTotal
-        +isFree() boolean
-        +handleBid(Bid bid, double t) double
-        +finishBid(double t) Bid
-        +getId() int
-        +getCurrentBid() Bid
-        +getBusyTotal() double
-        -getSessionSaveData() void
-        -saveInStorage() void
-    }
+    Scheduler --> Buffer
+    Scheduler o-- Device : devicesPool
 
-    class DeviceManager {
-        -List~Device~ devices
-        -int lastIndex
-        +findFreeDevice() Device
-        +getById(int id) Device
-        +getAll() List~Device~
-        +getLastIndex() int
-    }
+    SynchronizationGateway --> Buffer
+    SynchronizationGateway --> Scheduler
+    SynchronizationGateway --> Statistics
 
-    class Buffer {
-        -int capacity
-        -List~Bid~ bidQueue
-        +add(Bid bid, double t) Bid
-        +isEmpty() boolean
-        +getSize() int
-        +getCapacity() int
-        +getQueue() List~Bid~
-    }
+    Statistics *-- SourceStats
+    Statistics ..> Bid : reads timestamps
+    Statistics ..> Device : reads busy time
 
-    class SynchronizationGateway {
-        -Buffer buffer
-        -Statistics stats
-        +handleArrival(Bid bid, double t) void
-    }
-
-    class Scheduler {
-        -Buffer buffer
-        -Statistics stats
-        +setDeviceToBid(Device device, double t) double
-        -selectBidByPriority() Bid
-    }
-
-    class SimEvent {
-        -double time
-        -EventType eventType
-        -int agentId
-        -int deviceId
-        +arrival(double time, int agentId)$ SimEvent
-        +deviceFree(double time, int deviceId)$ SimEvent
-        +getTime() double
-        +getEventType() EventType
-        +getAgentId() int
-        +getDeviceId() int
-        +compareTo(SimEvent o) int
-    }
-
-    class SourceStats {
-        +int generated
-        +int rejected
-        +int served
-        +pReject() double
-        +avgStay() double
-        +avgWait() double
-        +avgServ() double
-        +varWait() double
-        +varServ() double
-    }
-
-    class Statistics {
-        -Map~Integer,SourceStats~ bySource
-        -Map~Integer,Double~ deviceBusy
-        -double totalTime
-        +recordGenerated(Bid b) void
-        +recordRejected(Bid b) void
-        +recordServed(Bid b) void
-        +setDeviceBusy(int id, double busy) void
-        +setTotalTime(double t) void
-        +utilization(int dev) double
-        +sources() Map~Integer,SourceStats~
-    }
-
-    class SimulationEngine {
-        -PriorityQueue~SimEvent~ calendar
-        -double currentTime
-        -List~SessionAgent~ agents
-        -Map~Integer,SessionAgent~ agentById
-        -DeviceManager deviceManager
-        -Buffer buffer
-        -SynchronizationGateway gateway
-        -Scheduler scheduler
-        -Statistics stats
-        -int generatedTotal
-        -int maxBids
-        -boolean stepByStep
-        +run() Statistics
-        +setStepByStep(boolean v) void
-        -onArrival(SimEvent e) void
-        -onDeviceFree(SimEvent e) void
-        -printState(SimEvent e) void
-    }
-
-    class UserStorage {
-        -Map~String,SaveData~ userData
-        +put(String key, SaveData data) void
-    }
-
-    class CloudStorage {
-        -Map~User,UserStorage~ cloudStorage
-        +save(User user, SaveData data) void
-    }
-
-    class DemoApplication {
-        +main(String[] args)$ void
-    }
-
-    DemoApplication ..> SimulationEngine : создаёт и запускает
-    SimulationEngine o-- SessionAgent : -agents
-    SimulationEngine o-- DeviceManager : -deviceManager
-    SimulationEngine o-- Buffer : -buffer
-    SimulationEngine o-- SynchronizationGateway : -gateway
-    SimulationEngine o-- Scheduler : -scheduler
-    SimulationEngine o-- Statistics : -stats
-    SimulationEngine o-- SimEvent : -calendar
-    SynchronizationGateway --> Buffer : -buffer
-    SynchronizationGateway --> Statistics : -stats
-    Scheduler --> Buffer : -buffer
-    Scheduler --> Statistics : -stats
-    Scheduler ..> Device : аргумент setDeviceToBid
-    DeviceManager o-- Device : -devices
-    Device --> Bid : -currentBid
-    Device ..> CloudStorage : saveInStorage() легенда
-    Session o-- SessionAgent : -manual / -auto
-    Session --> User : -user
-    Session ..> SaveData : generateSaveData()
-    SessionAgent ..> Bid : создаёт
-    SessionAgent --> SavingType : -savingType
-    Bid --> SavingType : -savingType
-    SimEvent --> EventType : -eventType
-    Statistics o-- SourceStats : -bySource
-    CloudStorage o-- UserStorage : -cloudStorage
-    CloudStorage --> User : ключ карты
-    UserStorage o-- SaveData : -userData
-
-    note for SessionAgent "ИБ + ИЗ2:<br/>бесконечный источник,<br/>равномерный закон генерации"
-    note for Device "ПЗ1:<br/>экспоненциальный закон<br/>времени обслуживания"
-    note for DeviceManager "Д2П2: выбор прибора по кольцу<br/>(указатель lastIndex)"
-    note for Buffer "Д1ОЗ2: вставка в конец, сдвиг при освобождении<br/>Д1ОО4: при переполнении выбивается<br/>последняя поступившая"
-    note for SynchronizationGateway "ДП, классический вариант:<br/>работает только с буфером,<br/>ничего не знает о приборах"
-    note for Scheduler "Д2Б4: приоритет по номеру источника,<br/>по одной заявке; среди равных —<br/>последняя поступившая"
-    note for SimulationEngine "Метод особых событий;<br/>триггеры: ARRIVAL, DEVICE_FREE;<br/>ОД1 — пошаговое отображение состояния"
-    note for Statistics "ОР1: сводные таблицы 1–2<br/>(характеристики источников и приборов)"
+    SimEvent --> EventType
